@@ -27,7 +27,7 @@ function M.render_lines(bufnr, lines)
             -- virtual text
             local hl, text_pos = unpack(vim.split(hl_group, "+", { plain = true }))
             virt_text_pos = text_pos
-            table.insert(virt_text, { text, hl })
+            table.insert(virt_text, { text, vim.split(hl, ",") })
           else
             local start_byte = #line_text
             line_text = line_text .. text
@@ -201,6 +201,7 @@ end
 
 function M.create_ft(params)
   return {
+    has_alt_bg = params.has_alt_bg,
     section_get_key = params.section_get_key,
     section_get_items = params.section_get_items,
     get_header = params.get_header,
@@ -234,7 +235,7 @@ function M.create_ft_st(params)
 end
 
 -- will return line number of the selected item
-local function add_section_to_lines(ft, ft_st, section_obj, selected_path, section_expand_st, expand_selected)
+local function add_section_to_lines(ft, ft_st, section_obj, selected_path, section_expand_st, expand_selected, alt_bg)
   local section_key = ft.section_get_key(section_obj)
   local items = ft.section_get_items(section_obj)
   if #items == 0 and not section_obj.always_show then return nil end
@@ -255,7 +256,7 @@ local function add_section_to_lines(ft, ft_st, section_obj, selected_path, secti
     expanded = ft.expand_default
   end
 
-  local header = ft.render_section(section_obj, selected_path, expanded)
+  local header = ft.render_section(section_obj, selected_path, alt_bg)
   for i = 1, #header do
     ft_st.line_to_item[#ft_st.lines+i] = {type = "section", header = header, section_obj = section_obj}
   end
@@ -276,6 +277,7 @@ end
 function M.redisplay(ft, ft_st, focus_selected)
   ft_st.lines = ft.get_header()
   ft_st.line_to_item = {}
+  bg_hl_extmarks = {}
 
   local selection_line = nil
   for section_idx, section in ipairs(ft_st.sections) do
@@ -291,7 +293,15 @@ function M.redisplay(ft, ft_st, focus_selected)
     if ft_st.selected_item ~= nil and ft.section_get_key(ft_st.selected_item.section) == section_key then
       selected_path = ft_st.selected_item.item.path
     end
-    local sl = add_section_to_lines(ft, ft_st, section, selected_path, ft_st.tree_expand_st[section_key], focus_selected)
+    local start_lnum = #ft_st.lines
+    local alt_bg = ft.has_alt_bg and section_idx % 2 == 0
+    local sl = add_section_to_lines(ft, ft_st, section, selected_path, ft_st.tree_expand_st[section_key], focus_selected, alt_bg)
+
+    table.insert(bg_hl_extmarks, {
+      start_lnum = start_lnum,
+      end_lnum = #ft_st.lines,
+    })
+
     if sl and selection_line == nil then
       selection_line = sl
     end
@@ -300,6 +310,17 @@ function M.redisplay(ft, ft_st, focus_selected)
   vim.bo[ft_st.bufnr].modifiable = true
   vim.bo[ft_st.bufnr].readonly = false
   M.render_lines(ft_st.bufnr, ft_st.lines)
+
+  for i, bg_hl in ipairs(bg_hl_extmarks) do
+    if ft.has_alt_bg and i % 2 == 0 then
+      vim.api.nvim_buf_set_extmark(ft_st.bufnr, ns_hl_id, bg_hl.start_lnum, 0, {
+        end_row = bg_hl.end_lnum,
+        hl_group = "AltLineBg",
+        hl_eol = true,
+      })
+    end
+  end
+
   vim.bo[ft_st.bufnr].modifiable = false
   vim.bo[ft_st.bufnr].readonly = true
   if focus_selected and selection_line then

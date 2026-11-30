@@ -11,6 +11,24 @@ local M = {
   },
 }
 
+local function init()
+  local function set_alt_bg()
+    if next(vim.api.nvim_get_hl(0, { name = "AltLineBg" })) then
+      return -- already defined, leave it alone
+    end
+    local bg = vim.api.nvim_get_hl(0, { name = "Normal", link = false }).bg or 0
+    local d = vim.o.background == "dark" and 20 or -20
+    local function ch(shift)
+      local c = math.floor(bg / shift) % 256
+      return math.max(0, math.min(255, c + d)) * shift
+    end
+    vim.api.nvim_set_hl(0, "AltLineBg", { bg = ch(65536) + ch(256) + ch(1) })
+  end
+
+  set_alt_bg()
+  vim.api.nvim_create_autocmd("ColorScheme", { callback = set_alt_bg })
+end
+
 local function with_vsc(opts, cb)
   async.run(function()
     local tasks = vim.tbl_map(function(a)
@@ -41,6 +59,7 @@ end
 
 function M.status(opts)
   opts = options.apply_option_defaults(opts, options.get_status_options())
+  init()
   tabdata.init()
   with_vsc(opts, function(adapter, opts)
     adapter.status(opts)
@@ -49,6 +68,7 @@ end
 
 function M.revspec(revspec, opts)
   opts = options.apply_option_defaults(opts, options.get_revspec_options())
+  init()
   tabdata.init()
   with_vsc(opts, function(adapter, opts)
     adapter.revspec(revspec, opts)
@@ -57,6 +77,7 @@ end
 
 function M.log(opts)
   opts = options.apply_option_defaults(opts, options.get_log_options())
+  init()
   tabdata.init()
   with_vsc(opts, function(adapter, opts)
     adapter.log(opts)
@@ -65,6 +86,7 @@ end
 
 function M.stashes(opts)
   opts = options.apply_option_defaults(opts, options.get_stashes_options())
+  init()
   tabdata.init()
   with_vsc(opts, function(adapter, opts)
     adapter.stashes(opts)

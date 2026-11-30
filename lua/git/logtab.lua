@@ -73,7 +73,9 @@ function M.open_log_tab(title, subtitle, get_iterator_fn, git_root, opts)
   -- nicer looks for commit messages that'll be too long
   vim.api.nvim_set_option_value("wrap", false, { win = 0 })
   vim.api.nvim_set_option_value("list", true, { win = 0 })
-  vim.api.nvim_set_option_value("listchars", "extends:…", { win = 0 })
+  -- don't use listchars as it doesn't look good with alt_bg
+  -- alternating background color
+  -- vim.api.nvim_set_option_value("listchars", "extends:…", { win = 0 })
 
   local icon = nil -- default
   if title == "Stashes" then
@@ -81,12 +83,15 @@ function M.open_log_tab(title, subtitle, get_iterator_fn, git_root, opts)
   end
 
   tab_data.ft = filetree.create_ft({
+    has_alt_bg = true,
     section_get_key = function(s) return s.hash end,
     section_get_items = function(s) return s.files end,
     -- hardcode the tabpage, because we're async and the user may switch the page while we're loading
     get_header = function() return get_header(tabnr) end,
     render_item = tabcommon.tree_render_item,
-    render_section = function(section, has_selection) return tabcommon.render_commit_section(section, has_selection, icon, opts) end,
+    render_section = function(section, has_selection, alt_bg)
+      return tabcommon.render_commit_section(section, has_selection, icon, opts, alt_bg)
+    end,
     item_activated = function(ft, ft_st, section, item, skip_refresh_left_buf)
       M.load_entry(ft, ft_st, left_buf, git_root, section or {}, item or {left_sha = "nil", right_sha = "nil"}, skip_refresh_left_buf)
     end,

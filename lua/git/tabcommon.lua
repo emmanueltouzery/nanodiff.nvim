@@ -381,7 +381,7 @@ function M.refresh_from_iterator(log_iterator, on_done, on_update)
   end)
 end
 
-function M.render_commit_section(section, has_selection, icon, opts)
+function M.render_commit_section(section, has_selection, icon, opts, alt_bg)
   local title = section.subject
   local title_hl = nil
   local ref = section.ref_log or section.hash
@@ -409,6 +409,12 @@ function M.render_commit_section(section, has_selection, icon, opts)
     ref_names = ref_names
       :gsub("HEAD", " ")
   end
+
+  local alt_bg_info = ""
+  if alt_bg then
+    alt_bg_info = ",AltLineBg"
+  end
+
   -- required_height in difftab depends on the number of rows returned here
   return vim.tbl_filter(function(kv) return kv[1][1] ~= nil end, {{
     { icon or default_icon, "NanodiffCommitLine" },
@@ -419,7 +425,7 @@ function M.render_commit_section(section, has_selection, icon, opts)
     { "¦ ", "NanodiffCommitLine"},
     { author_name, "NanodiffName"},
     { " " .. section.date, "NanodiffDim"},
-    {ref, "NanodiffHash+right_align"},
+    {ref, "NanodiffHash" .. alt_bg_info .. "+right_align"},
   }})
 end
 

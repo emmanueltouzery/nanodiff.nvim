@@ -379,6 +379,7 @@ end
 
 local function prepare_leftpane_log_filetree(tab_data, left_bottom_win, left_bottom_buf, opts)
   tab_data.leftpane_log_ft = filetree.create_ft({
+    has_alt_bg = true,
     section_get_key = function(s) return s.hash end,
     section_get_items = function(s) return s.files end,
     get_header = function()
@@ -391,8 +392,8 @@ local function prepare_leftpane_log_filetree(tab_data, left_bottom_win, left_bot
         extra_icon
       )
     end,
-    render_section = function(section, has_selection)
-      return tabcommon.render_commit_section(section, has_selection, nil, opts)
+    render_section = function(section, has_selection, alt_bg)
+      return tabcommon.render_commit_section(section, has_selection, nil, opts, alt_bg)
     end,
     item_activated = function(ft, ft_st, section, item, skip_refresh_left_buf)
       if tab_data.selection_grid ~= "commits" then
@@ -422,7 +423,9 @@ local function prepare_leftpane_log_filetree(tab_data, left_bottom_win, left_bot
   -- nicer looks for commit messages that'll be too long
   vim.api.nvim_set_option_value("wrap", false, { win = left_bottom_win })
   vim.api.nvim_set_option_value("list", true, { win = left_bottom_win })
-  vim.api.nvim_set_option_value("listchars", "extends:…", { win = left_bottom_win })
+  -- don't use listchars as it doesn't look good with alt_bg
+  -- alternating background color
+  -- vim.api.nvim_set_option_value("listchars", "extends:…", { win = left_bottom_win })
 
   if opts.shortcuts.open_log then
     vim.keymap.set(
@@ -527,6 +530,7 @@ function M.open_diff_tab(diff_sections, commits_iterator_section, desc_key, desc
   tabcommon.register_files_shortcuts(opts)
 
   tab_data.ft = filetree.create_ft({
+    has_alt_bg = false,
     section_get_key = function(s) return s.title end,
     section_get_items = function(s) return s.contents end,
     get_header = function() return {
