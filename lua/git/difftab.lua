@@ -459,6 +459,12 @@ local function prepare_leftpane_log_filetree(tab_data, left_bottom_win, left_bot
       end
     end, { noremap = true, silent = true, buf = left_bottom_buf })
   end
+
+  if opts.shortcuts.focus_panel ~= nil then
+    vim.keymap.set('n', opts.shortcuts.focus_panel, function()
+      vim.api.nvim_set_current_win(tab_data.left_win)
+    end, { noremap = true, silent = true, buf = left_bottom_buf })
+  end
 end
 
 local function add_standard_filetree_shortcuts(tab_data, buf, ft, ft_st, opts)
