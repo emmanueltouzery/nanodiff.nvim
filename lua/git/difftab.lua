@@ -42,13 +42,13 @@ local function load_entry(ft, ft_st, git_root, section, item, skip_refresh_left_
   filetree.set_selected_item(ft_st, section, item)
   local barrier = difflayout.windows_ready_barrier(tab_data)
   difflayout.diff_tab_layout_load_buf(tab_data, section, item, opts, function(win, path, rev, winbar)
-    tabcommon.win_load_buf(git_root, win, path, rev, winbar, barrier.add(win))
+    tabcommon.win_load_buf(git_root, win, { path = path }, rev, winbar, barrier.add(win))
   end)
   tabcommon.win_load_buf(
-    git_root, tab_data.diff1_win, item.path, item.left_sha or section.left_sha,
+    git_root, tab_data.diff1_win, item, item.left_sha or section.left_sha,
     section.left_winbar, barrier.add(tab_data.diff1_win))
   tabcommon.win_load_buf(
-    git_root, tab_data.diff2_win, item.path, item.right_sha or section.right_sha,
+    git_root, tab_data.diff2_win, item, item.right_sha or section.right_sha,
     section.right_winbar, barrier.add(tab_data.diff2_win))
   if not skip_refresh_left_buf then
     filetree.redisplay(tab_data.ft, tab_data.ft_st, true)

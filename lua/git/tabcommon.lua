@@ -79,7 +79,8 @@ function M.register_files_shortcuts(opts)
     end
 end
 
-local function win_load_sha_file(winnr, git_root, path, sha, winbar, on_loaded)
+local function win_load_sha_file(winnr, git_root, item, sha, winbar, on_loaded)
+  local path = item.path
   local bufname = string.format("nanodiff://%s/%s", sha, path)
   local bufnr = vim.fn.bufnr(bufname)
   if bufnr ~= -1 then
@@ -106,9 +107,11 @@ local function win_load_sha_file(winnr, git_root, path, sha, winbar, on_loaded)
         local ok, err = pcall(vim.api.nvim_buf_set_lines, bufnr, 0, -1, false, lines)
         if ok then
           vim.bo[bufnr].readonly = true
-          vim.api.nvim_buf_call(bufnr, function()
-            vim.cmd("filetype detect")
-          end)
+          if not item.is_symlink then
+            vim.api.nvim_buf_call(bufnr, function()
+              vim.cmd("filetype detect")
+            end)
+          end
           vim.bo[bufnr].readonly = true
           vim.bo[bufnr].modified = false
           vim.bo[bufnr].modifiable = false
@@ -159,7 +162,8 @@ local function blob_size(git_root, path, rev)
 end
 
 -- on_loaded (optional) is called once the buffer is displayed in the window
-function M.win_load_buf(git_root, winnr, path, sha, winbar, on_loaded)
+function M.win_load_buf(git_root, winnr, item, sha, winbar, on_loaded)
+  local path = item.path
   vim.api.nvim_set_option_value('diff', false, { win = winnr, scope = 'local' })
   vim.api.nvim_set_option_value('scrollbind', false, { win = winnr, scope = 'local' })
 
@@ -175,11 +179,13 @@ function M.win_load_buf(git_root, winnr, path, sha, winbar, on_loaded)
   else
     async.run(function()
       local is_display = true
-      local blob_size = blob_size(git_root, path, sha)
-      if blob_size > FILE_SIZE_LIMIT_BYTES then
-        is_display = false
-      else
-        is_display = not is_binary(git_root, path, sha)
+      if not item.is_symlink then  -- git grep skips symlinks, so the binary check would always fail
+        local blob_size = blob_size(git_root, path, sha)
+        if blob_size > FILE_SIZE_LIMIT_BYTES then
+          is_display = false
+        else
+          is_display = not is_binary(git_root, path, sha)
+        end
       end
       vim.schedule(function()
         if not is_display then
@@ -203,7 +209,7 @@ function M.win_load_buf(git_root, winnr, path, sha, winbar, on_loaded)
             end)
           end):raise_on_error()
         else
-          win_load_sha_file(winnr, git_root, path, sha, winbar, on_loaded)
+          win_load_sha_file(winnr, git_root, item, sha, winbar, on_loaded)
         end
         -- if we don't force the line number to zero, neovim
         -- might reposition the file at the last-remembered line number
@@ -223,6 +229,10 @@ function M.tree_render_item(prefix, item, is_selected, extra, conflicts_state, e
     status_hl = "NanodiffDelete"
   end
   local icon, icon_hl_group = devicons.get_icon(item.path, extension, { default = true })
+  if item.is_symlink then
+    icon = ""
+    icon_hl_group = "NanodiffLinkIcon"
+  end
   local diffstat_prefix = " "
   local diffstat_hl_suffix = "+right_align"
   if item.status == "U" then

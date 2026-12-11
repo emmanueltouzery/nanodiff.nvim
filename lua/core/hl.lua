@@ -28,6 +28,9 @@ function M.setup()
   vim.api.nvim_set_hl(0, "NanodiffCommitLine", {
     link = "Statement",
   })
+  vim.api.nvim_set_hl(0, "NanodiffLinkIcon", {
+    link = "Statement",
+  })
   vim.api.nvim_set_hl(0, "NanodiffItemKey", {
     link = "String",
   })

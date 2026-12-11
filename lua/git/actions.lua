@@ -153,12 +153,12 @@ function M.mark_file_for_diff()
     if tab_data.marked then
       local barrier = difflayout.windows_ready_barrier(tab_data)
       tabcommon.win_load_buf(
-        tab_data.git_root, tab_data.diff1_win, tab_data.marked.item.path,
+        tab_data.git_root, tab_data.diff1_win, tab_data.marked.item,
         tab_data.marked.item.left_sha or tab_data.marked.section.left_sha,
         tab_data.marked.section.left_winbar, barrier.add(tab_data.diff1_win)
       )
       tabcommon.win_load_buf(
-        tab_data.git_root, tab_data.diff2_win, item.path,
+        tab_data.git_root, tab_data.diff2_win, item,
         item.right_sha or section.right_sha,
         section.right_winbar, barrier.add(tab_data.diff2_win)
       )

@@ -77,7 +77,7 @@ function M.parse_git_log_output(cmd, system_opts, opts)
           -- Parse status code and rest of line after status
           -- Example normal: :100644 100644 ... M\tlua/helpers.lua
           -- Example rename: :100644 100644 ... R100\told.lua\tnew.lua
-          local status_char, paths_str = line:match("^:%d+%s+%d+%s+%S+%s+%S+%s+([A-Z])%d*\t(.+)$")
+          local old_mode, new_mode, status_char, paths_str = line:match("^:(%d+)%s+(%d+)%s+%S+%s+%S+%s+([A-Z])%d*\t(.+)$")
 
           if status_char and paths_str then
             local paths = vim.split(paths_str, "\t", { plain = true })
@@ -95,6 +95,7 @@ function M.parse_git_log_output(cmd, system_opts, opts)
                 status = status_char,
                 path = paths[1],
                 left_sha = "nil",
+                is_symlink = new_mode == "120000",
               })
             else
               table.insert(current_commit.files, {

@@ -222,15 +222,19 @@ local function parse_name_status_z(output)
   local entries = {}
   local i = 1
   while i <= #tokens do
-    local status = tokens[i]:sub(1, 1)
+    local new_mode, status = tokens[i]:match("^:%d+ (%d+) %S+ %S+ (%a)")
     if status == "R" or status == "C" then
       table.insert(entries, { status = status, orig_path = tokens[i + 1], path = tokens[i + 2] })
       i = i + 3
     else
-      table.insert(entries, { status = status, path = tokens[i + 1] })
+      table.insert(entries, {
+        status = status, path = tokens[i + 1],
+        is_symlink = status == "A" and new_mode == "120000" or nil
+      })
       i = i + 2
     end
   end
+print("entries: " .. vim.inspect(entries))
   return entries
 end
 
@@ -247,12 +251,13 @@ local function build_contents(git_root, left_sha, right_sha)
 
   local numstat = parse_diff_numstat(git_diff({"--numstat", "-z"}))
   local results = {}
-  for _, e in ipairs(parse_name_status_z(git_diff({"--name-status", "-z"}))) do
+  for _, e in ipairs(parse_name_status_z(git_diff({"--raw", "-z"}))) do
     local ns = numstat[e.path] or {}
     table.insert(results, {
       path = e.path,
       orig_path = e.orig_path,
       status = e.status,
+      is_symlink = e.is_symlink,
       added = ns.added or 0,
       deleted = ns.deleted or 0,
     })
