@@ -403,7 +403,7 @@ local function reload_diff(git_root, reload_index)
   end):raise_on_error()
 end
 
-local function prepare_leftpane_log_filetree(tab_data, left_bottom_win, left_bottom_buf, opts)
+local function prepare_leftpane_log_filetree(tab_data, reload_index, left_bottom_win, left_bottom_buf, opts)
   tab_data.leftpane_log_ft = filetree.create_ft({
     has_alt_bg = true,
     section_get_key = function(s) return s.hash end,
@@ -490,6 +490,15 @@ local function prepare_leftpane_log_filetree(tab_data, left_bottom_win, left_bot
     vim.keymap.set('n', opts.shortcuts.focus_panel, function()
       vim.api.nvim_set_current_win(tab_data.left_win)
     end, { noremap = true, silent = true, buf = left_bottom_buf })
+  end
+
+  if opts.shortcuts.refresh ~= nil then
+    vim.keymap.set(
+      'n', opts.shortcuts.refresh, function()
+        reload_diff(git_root, reload_index)
+      end,
+      { noremap = true, silent = true, buf = left_bottom_buf }
+    )
   end
 end
 
@@ -663,7 +672,7 @@ function M.open_diff_tab(diff_sections, commits_iterator_section, desc_key, desc
 
     vim.api.nvim_set_current_win(tab_data.left_win)
 
-    prepare_leftpane_log_filetree(tab_data, tab_data.left_bottom_win, tab_data.left_bottom_buf, opts)
+    prepare_leftpane_log_filetree(tab_data, reload_index, tab_data.left_bottom_win, tab_data.left_bottom_buf, opts)
 
     difflayout.diff_tab_layout_init(left_buf, opts)
 
