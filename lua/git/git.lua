@@ -234,7 +234,6 @@ local function parse_name_status_z(output)
       i = i + 2
     end
   end
-print("entries: " .. vim.inspect(entries))
   return entries
 end
 

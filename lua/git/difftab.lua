@@ -313,23 +313,49 @@ local function open_conflict_commits(tab_data, opts)
   end):raise_on_error()
 end
 
-local function refresh_commits_from_iterator(iterator, iterator_height)
+local function tree_height(tree)
+  local res = 0
+  for _, item in ipairs(tree) do
+    if item.subs ~= nil then
+      res = res + tree_height(item.subs)
+    end
+  end
+  return res + #tree
+end
+
+-- compute the max height if all the items are expanded,
+-- the required height if everything is collapsed, the
+-- available height based on window height and what the
+-- diff takes, and come up with a good window height
+local function set_commits_window_height()
+  local tab_data = tabdata.get_data()
+  local logs_with_refs = 0
+  local max_height = 1 -- +1 because of the winbar title
+  for _, commit in ipairs(tab_data.log) do
+    -- tabcommon.render_commit_section will return 2 rows
+    -- unless there's ref_names, then it'll be 3 rows
+    max_height += 2 -- title+author
+    if commit.ref_names ~= nil and #commit.ref_names > 0 then
+      max_height = max_height + 1
+      logs_with_refs = logs_with_refs + 1
+    end
+    max_height = max_height + tree_height(filetree.build_tree(commit.files))
+  end
+  local required_height = (#tab_data.log - logs_with_refs) * 2 + logs_with_refs * 3 + 1 -- +1 because of the winbar title
+  local available_height =
+  math.floor(vim.o.lines - vim.o.cmdheight - vim.o.laststatus - vim.o.showtabline) - vim.api.nvim_win_get_height(tab_data.left_win)
+  if available_height > required_height then
+    vim.api.nvim_win_set_height(tab_data.left_bottom_win, math.min(available_height, max_height))
+  else
+    vim.api.nvim_win_set_height(tab_data.left_bottom_win, required_height)
+  end
+end
+
+local function refresh_commits_from_iterator(iterator)
   local tab_data = tabdata.get_data()
   tabcommon.refresh_from_iterator(
     iterator,
-    function() -- on_done
-      -- tabcommon.render_commit_section will return 2 rows
-      -- unless there's ref_names, then it'll be 3 rows
-      local logs_with_refs = vim.tbl_filter(
-        function(commit) return commit.ref_names ~= nil and #commit.ref_names > 0 end,
-        tab_data.log
-      )
-      local required_height = (#tab_data.log - #logs_with_refs) * 2 + #logs_with_refs * 3 + 1 -- +1 because of the winbar title
-      if required_height < iterator_height then
-        -- shrink the pane in height if possible
-        vim.api.nvim_win_set_height(tab_data.left_bottom_win, required_height)
-      end
-    end,
+    set_commits_window_height, -- on_done
     function(log)
       tab_data.log = log
       filetree.set_contents(tab_data.leftpane_log_ft, tab_data.leftpane_log_ft_st, log, {
@@ -371,7 +397,7 @@ local function reload_diff(git_root, reload_index)
       filetree.handle_enter(tab_data.ft, tab_data.ft_st)
 
       if commits_iterator ~= nil then
-        refresh_commits_from_iterator(commits_iterator, vim.api.nvim_win_get_height(tab_data.left_bottom_win))
+        refresh_commits_from_iterator(commits_iterator)
       end
     end)
   end):raise_on_error()
@@ -624,10 +650,8 @@ function M.open_diff_tab(diff_sections, commits_iterator_section, desc_key, desc
   end)
 
   if commits_iterator_section ~= nil then
-    local iterator_height = math.floor((vim.o.lines - vim.o.cmdheight - vim.o.laststatus - vim.o.showtabline) * (1 - opts.diff_log_panel_height_ratio))
     tab_data.left_bottom_win = vim.api.nvim_open_win(0, true, {
       split = "below",
-      height = iterator_height,
       win = 0,
     })
     tab_data.left_bottom_buf = vim.api.nvim_create_buf(true, false) -- listed, not scratch
@@ -646,7 +670,7 @@ function M.open_diff_tab(diff_sections, commits_iterator_section, desc_key, desc
     add_standard_filetree_shortcuts(
       tab_data, tab_data.left_bottom_buf, tab_data.leftpane_log_ft, tab_data.leftpane_log_ft_st, opts)
 
-    refresh_commits_from_iterator(commits_iterator_section.iterator, iterator_height)
+    refresh_commits_from_iterator(commits_iterator_section.iterator)
   else
     difflayout.diff_tab_layout_init(left_buf, opts)
   end

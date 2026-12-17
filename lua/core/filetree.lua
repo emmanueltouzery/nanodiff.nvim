@@ -116,7 +116,7 @@ local function insert_item(tree, parts, item, depth)
   end
 end
 
-local function build_tree(items)
+function M.build_tree(items)
   local root = {}
   for idx, item in ipairs(items or {}) do
     local parts = {}
@@ -357,7 +357,7 @@ function M.set_contents(ft, ft_st, data, opts)
   for _, section in ipairs(data) do
     local section_key = ft.section_get_key(section)
     local items = ft.section_get_items(section)
-    local section_tree = build_tree(items)
+    local section_tree = M.build_tree(items)
     ft_st.tree_by_section[section_key] = section_tree
     local section_sorted_files = tree_collect_files(section_tree, "", {})
     vim.list_extend(ft_st.sorted_files,
@@ -493,9 +493,5 @@ function M.handle_enter(ft, ft_st)
     ft.item_activated(ft, ft_st, section, item)
   end
 end
-
-M._private = {
-  build_tree = build_tree,
-}
 
 return M
