@@ -7,8 +7,6 @@ local filetree = require("core.filetree")
 
 local M = {}
 
-local FILE_SIZE_LIMIT_BYTES = 1 * 1024 * 1024; -- 1Mb
-
 function M.register_files_shortcuts(opts)
   local function set_shortcut(shortcut, fn)
     local prev = vim.fn.maparg(shortcut, "n", false, true)
@@ -162,7 +160,7 @@ local function blob_size(git_root, path, rev)
 end
 
 -- on_loaded (optional) is called once the buffer is displayed in the window
-function M.win_load_buf(git_root, winnr, item, sha, winbar, on_loaded)
+function M.win_load_buf(git_root, winnr, item, sha, winbar, opts, on_loaded)
   local path = item.path
   vim.api.nvim_set_option_value('diff', false, { win = winnr, scope = 'local' })
   vim.api.nvim_set_option_value('scrollbind', false, { win = winnr, scope = 'local' })
@@ -181,7 +179,7 @@ function M.win_load_buf(git_root, winnr, item, sha, winbar, on_loaded)
       local is_display = true
       if not item.is_symlink then  -- git grep skips symlinks, so the binary check would always fail
         local blob_size = blob_size(git_root, path, sha)
-        if blob_size > FILE_SIZE_LIMIT_BYTES then
+        if blob_size > opts.file_size_limit_bytes then
           is_display = false
         else
           is_display = not is_binary(git_root, path, sha)

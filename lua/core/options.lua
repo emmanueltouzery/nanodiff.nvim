@@ -16,7 +16,8 @@ function M.get_common_options()
       focus_third_file = "<leader>3",
       focus_fourth_file = "<leader>4",
       mark_file_for_diff = {"+", "kPlus"},
-    }
+    },
+    file_size_limit_bytes = 1 * 1024 * 1024, -- 1Mb
   }
 end
 

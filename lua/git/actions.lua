@@ -158,7 +158,7 @@ function M.drop_stash()
   end):raise_on_error()
 end
 
-function M.mark_file_for_diff()
+function M.mark_file_for_diff(opts)
   local tab_data = tabdata.get_data()
   local section, item = filetree.get_cur_section_item(tab_data.ft_st)
   if item then
@@ -167,12 +167,12 @@ function M.mark_file_for_diff()
       tabcommon.win_load_buf(
         tab_data.git_root, tab_data.diff1_win, tab_data.marked.item,
         tab_data.marked.item.left_sha or tab_data.marked.section.left_sha,
-        tab_data.marked.section.left_winbar, barrier.add(tab_data.diff1_win)
+        tab_data.marked.section.left_winbar, opts, barrier.add(tab_data.diff1_win)
       )
       tabcommon.win_load_buf(
         tab_data.git_root, tab_data.diff2_win, item,
         item.right_sha or section.right_sha,
-        section.right_winbar, barrier.add(tab_data.diff2_win)
+        section.right_winbar, opts, barrier.add(tab_data.diff2_win)
       )
       barrier.wait(tabcommon.windows_set_diff_if_needed)
       tab_data.marked = nil

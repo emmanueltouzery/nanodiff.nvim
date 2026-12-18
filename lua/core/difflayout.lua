@@ -58,7 +58,7 @@ function M.diff_tab_layout_load_buf(tab_data, section, item, opts, win_load_buf)
     end
     if not has_base_sha then
       -- MESSY... if base_sha is present, we'll tear down and recreate this window...
-      win_load_buf(tab_data.diff3_win, item, section.mid_sha, section.mid_winbar)
+      win_load_buf(tab_data.diff3_win, item, section.mid_sha, section.mid_winbar, opts)
     end
   elseif tab_data.diff3_win then
     vim.api.nvim_win_close(tab_data.diff3_win, false)
@@ -94,8 +94,8 @@ function M.diff_tab_layout_load_buf(tab_data, section, item, opts, win_load_buf)
       vim.bo[buf2].bufhidden = "wipe"
       vim.bo[buf3].bufhidden = "wipe"
     end
-    win_load_buf(tab_data.diff3_win, item, section.mid_sha, section.mid_winbar)
-    win_load_buf(tab_data.diff4_win, item, section.base_sha, section.bottom_winbar)
+    win_load_buf(tab_data.diff3_win, item, section.mid_sha, section.mid_winbar, opts)
+    win_load_buf(tab_data.diff4_win, item, section.base_sha, section.bottom_winbar, opts)
   elseif tab_data.diff4_win then
     vim.api.nvim_win_close(tab_data.diff4_win, false)
     tab_data.diff4_win = nil

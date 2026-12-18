@@ -9,17 +9,17 @@ local async = vim.async
 
 local M = {}
 
-function M.load_entry(ft, ft_st, left_buf, git_root, commit, item, skip_refresh_left_buf)
+function M.load_entry(ft, ft_st, left_buf, git_root, commit, item, skip_refresh_left_buf, opts)
   local tab_data = tabdata.get_data()
   filetree.set_selected_item(ft_st, commit, item)
   tab_data.selected_item = {section = commit.hash, path = item.path}
   local barrier = difflayout.windows_ready_barrier(tab_data)
   tabcommon.win_load_buf(
     git_root, tab_data.diff1_win, item, item.left_sha or commit.hash .. "^",
-    nil, barrier.add(tab_data.diff1_win))
+    nil, opts, barrier.add(tab_data.diff1_win))
   tabcommon.win_load_buf(
     git_root, tab_data.diff2_win, item, item.right_sha or commit.hash,
-    nil, barrier.add(tab_data.diff2_win))
+    nil, opts, barrier.add(tab_data.diff2_win))
   if not skip_refresh_left_buf then
     filetree.redisplay(ft, ft_st, true)
   end
@@ -93,7 +93,9 @@ function M.open_log_tab(title, subtitle, get_iterator_fn, git_root, opts)
       return tabcommon.render_commit_section(section, has_selection, icon, opts, alt_bg)
     end,
     item_activated = function(ft, ft_st, section, item, skip_refresh_left_buf)
-      M.load_entry(ft, ft_st, left_buf, git_root, section or {}, item or {left_sha = "nil", right_sha = "nil"}, skip_refresh_left_buf)
+      M.load_entry(
+        ft, ft_st, left_buf, git_root, section or {},
+        item or {left_sha = "nil", right_sha = "nil"}, skip_refresh_left_buf, opts)
     end,
     expand_default = false,
   })
