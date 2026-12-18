@@ -355,7 +355,13 @@ local function refresh_commits_from_iterator(iterator)
   local tab_data = tabdata.get_data()
   tabcommon.refresh_from_iterator(
     iterator,
-    set_commits_window_height, -- on_done
+    function() -- on_done
+      set_commits_window_height()
+      if #tab_data.log == 1 then
+        -- a single commit, expand it by default
+        filetree.handle_enter(tab_data.leftpane_log_ft, tab_data.leftpane_log_ft_st)
+      end
+    end,
     function(log)
       tab_data.log = log
       filetree.set_contents(tab_data.leftpane_log_ft, tab_data.leftpane_log_ft_st, log, {

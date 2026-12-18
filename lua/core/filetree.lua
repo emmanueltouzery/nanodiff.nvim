@@ -388,7 +388,7 @@ function M.set_contents(ft, ft_st, data, opts)
 end
 
 function M.get_cur_section_item(ft_st)
-  local line = vim.fn.line('.')
+  local line = vim.api.nvim_win_get_cursor(ft_st.winnr)[1]
 
   local section_line = line
   local section_item
