@@ -415,7 +415,12 @@ local function prepare_leftpane_log_filetree(tab_data, reload_index, left_bottom
     section_get_key = function(s) return s.hash end,
     section_get_items = function(s) return s.files end,
     get_header = function()
-      vim.wo[tab_data.left_bottom_win].winbar = (#tab_data.log) .. " commits" -- hack. we know this gets called on every redisplay
+      local count = #tab_data.log
+      local label = " commits"
+      if count == 1 then
+        label = " commit"
+      end
+      vim.wo[tab_data.left_bottom_win].winbar = "  " .. count .. label -- hack. we know this gets called on every redisplay
       return {}
     end,
     render_item = function(prefix, item, is_selected, extra)
